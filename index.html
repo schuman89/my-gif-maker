@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>九宮格 GIF 極速版</title>
+    <!-- 引入 React, Babel (編譯JSX), Tailwind CSS -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gifshot/0.3.2/gifshot.min.js"></script>
+    <style>
+        .scrollbar-custom::-webkit-scrollbar { width: 4px; }
+        .scrollbar-custom::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%; background: #10b981; cursor: pointer; border: 2px solid #fff; }
+        body { background-color: #0a0a0c; margin: 0; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const SvgIcon = ({ name, size = 18 }) => {
+            const icons = {
+                camera: (
+                    <React.Fragment>
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                    </React.Fragment>
+                ),
+                upload: (
+                    <React.Fragment>
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </React.Fragment>
+                ),
+                trash: (
+                    <React.Fragment>
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    </React.Fragment>
+                ),
+                settings: (
+                    <React.Fragment>
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 1 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1-2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a1.65 1.65 0 0 1 2.83 0 2 2 0 1 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                    </React.Fragment>
+                ),
+                refresh: (
+                    <React.Fragment>
+                        <polyline points="23 4 23 10 17 10" />
+                        <polyline points="1 20 1 14 7 14" />
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                    </React.Fragment>
+                ),
+                lock: (
+                    <React.Fragment>
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </React.Fragment>
+                ),
+                unlock: (
+                    <React.Fragment>
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+                    </React.Fragment>
+                ),
+                download: (
+                    <React.Fragment>
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2 2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </React.Fragment>
+                )
+            };
+            return (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    {icons[name]}
+                </svg>
+            );
+        };
+
+        function App() {
+            const [imgSrc, setImgSrc] = useState(null);
+            const [frames, setFrames] = useState([]); 
+            const [crop, setCrop] = useState({ x: 50, y: 50, width: 250, height: 250 });
+            const [targetSize, setTargetSize] = useState({ width: 300, height: 300 });
+            const [lockRatio, setLockRatio] = useState(true);
+            const [interactionMode, setInteractionMode] = useState(null); 
+            const [resizeHandle, setResizeHandle] = useState(null);
+            const [dragStart, setDragStart] = useState({ mouseX: 0, mouseY: 0, cropStart: {} });
+            const [previewIndex, setPreviewIndex] = useState(0);
+            const [isPlaying, setIsPlaying] = useState(false);
+            const [totalDuration, setTotalDuration] = useState(1); 
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [generatedGif, setGeneratedGif] = useState(null);
+
+            const imgRef = useRef(null);
+            const CANVAS_PADDING = 150;
+
+            useEffect(() => {
+                if (lockRatio) {
+                    const ratio = targetSize.width / targetSize.height;
+                    setCrop(prev => ({
+                        ...prev,
+                        height: prev.width / ratio
+                    }));
+                }
+            }, [targetSize.width, targetSize.height, lockRatio]);
+
+            useEffect(() => {
+                let timer;
+                if (isPlaying && frames.length > 0) {
+                    const currentDelay = frames[previewIndex]?.delay || 100;
+                    timer = setTimeout(() => {
+                        setPreviewIndex((prev) => (prev + 1) % frames.length);
+                    }, currentDelay);
+                }
+                return () => clearTimeout(timer);
+            }, [isPlaying, previewIndex, frames]);
+
+            const handleFile = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        setImgSrc(ev.target.result);
+                        setIsPlaying(false);
+                        setGeneratedGif(null);
+                        setFrames([]);
+                    };
+                    reader.readAsDataURL(file);
+                    e.target.value = '';
+                }
+            };
+
+            const resetCrop = () => {
+                if (imgRef.current) {
+                    const w = imgRef.current.width;
+                    const h = imgRef.current.height;
+                    const ratio = targetSize.width / targetSize.height;
+                    let cropW = w * 0.5;
+                    let cropH = cropW / ratio;
+                    if (cropH > h) {
+                        cropH = h * 0.5;
+                        cropW = cropH * ratio;
+                    }
+                    setCrop({
+                        x: (w - cropW) / 2 + CANVAS_PADDING,
+                        y: (h - cropH) / 2 + CANVAS_PADDING,
+                        width: cropW,
+                        height: cropH
+                    });
+                }
+            };
+
+            const onMouseDown = (e, mode, handle = null) => {
+                if (isPlaying) return;
+                e.stopPropagation();
+                setInteractionMode(mode);
+                setResizeHandle(handle);
+                setDragStart({ mouseX: e.clientX, mouseY: e.clientY, cropStart: { ...crop } });
+            };
+
+            const onMouseMove = (e) => {
+                if (!interactionMode) return;
+                const dx = e.clientX - dragStart.mouseX;
+                const dy = e.clientY - dragStart.mouseY;
+                const { cropStart } = dragStart;
+                let nextCrop = { ...cropStart };
+                const ratio = targetSize.width / targetSize.height;
+
+                if (interactionMode === 'moving') {
+                    nextCrop.x = cropStart.x + dx;
+                    nextCrop.y = cropStart.y + dy;
+                } else if (interactionMode === 'resizing') {
+                    if (resizeHandle.includes('e')) nextCrop.width = Math.max(20, cropStart.width + dx);
+                    if (resizeHandle.includes('s')) nextCrop.height = Math.max(20, cropStart.height + dy);
+                    if (resizeHandle.includes('w')) {
+                        const delta = Math.min(cropStart.width - 20, dx);
+                        nextCrop.x = cropStart.x + delta;
+                        nextCrop.width = cropStart.width - delta;
+                    }
+                    if (resizeHandle.includes('n')) {
+                        const delta = Math.min(cropStart.height - 20, dy);
+                        nextCrop.y = cropStart.y + delta;
+                        nextCrop.height = cropStart.height - delta;
+                    }
+                    if (lockRatio) {
+                        if (resizeHandle.match(/[ew]/)) {
+                            nextCrop.height = nextCrop.width / ratio;
+                        } else {
+                            nextCrop.width = nextCrop.height * ratio;
+                        }
+                    }
+                }
+                setCrop(nextCrop);
+            };
+
+            const captureFrame = () => {
+                if (!imgRef.current) return;
+                const canvas = document.createElement('canvas');
+                const displayImg = imgRef.current;
+                const scaleX = displayImg.naturalWidth / displayImg.width;
+                const scaleY = displayImg.naturalHeight / displayImg.height;
+                canvas.width = targetSize.width;
+                canvas.height = targetSize.height;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                const relativeX = (crop.x - CANVAS_PADDING) * scaleX;
+                const relativeY = (crop.y - CANVAS_PADDING) * scaleY;
+                const relativeW = crop.width * scaleX;
+                const relativeH = crop.height * scaleY;
+                ctx.drawImage(displayImg, relativeX, relativeY, relativeW, relativeH, 0, 0, targetSize.width, targetSize.height);
+                const newFrameSrc = canvas.toDataURL('image/jpeg', 0.8);
+                setGeneratedGif(null);
+                const msPerFrame = Math.round((totalDuration * 1000) / (frames.length + 1));
+                const updatedFrames = frames.map(f => ({ ...f, delay: msPerFrame }));
+                setFrames([...updatedFrames, { id: Date.now(), src: newFrameSrc, delay: msPerFrame }]);
+            };
+
+            const createGifAndDownload = () => {
+                if (!window.gifshot || frames.length < 2) return;
+                setIsGenerating(true);
+                const images = frames.map(f => f.src);
+                const interval = (totalDuration / frames.length);
+                window.gifshot.createGIF({
+                    images: images, 
+                    gifWidth: targetSize.width, 
+                    gifHeight: targetSize.height,
+                    interval: interval, 
+                    numFrames: frames.length, 
+                    sampleInterval: 10,
+                }, (obj) => {
+                    if (!obj.error) {
+                        setGeneratedGif(obj.image);
+                        const link = document.createElement('a');
+                        link.href = obj.image;
+                        link.download = `animation_${Date.now()}.gif`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }
+                    setIsGenerating(false);
+                });
+            };
+
+            return (
+                <div className="min-h-screen text-slate-200 p-4 font-sans select-none overflow-x-hidden" onMouseMove={onMouseMove} onMouseUp={() => setInteractionMode(null)}>
+                    <div className="max-w-7xl mx-auto">
+                        <div className="flex items-center justify-between mb-4 bg-zinc-900/50 backdrop-blur-md p-3 rounded-2xl border border-white/5 shadow-2xl">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl text-white">
+                                    <SvgIcon name="camera" size={20} />
+                                </div>
+                                <h1 className="text-lg font-black tracking-tight text-white uppercase italic">Grid GIF Maker</h1>
+                            </div>
+                            <div className="flex gap-2">
+                                <input type="file" id="upload" hidden onChange={handleFile} accept="image/*" />
+                                <label htmlFor="upload" className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer hover:bg-indigo-500 transition-all">
+                                    <SvgIcon name={imgSrc ? "refresh" : "upload"} size={14} /> {imgSrc ? "更換底圖" : "上傳"}
+                                </label>
+                            </div>
+                        </div>
+
+                        <div className="grid lg:grid-cols-12 gap-4">
+                            <div className="lg:col-span-3 flex flex-col gap-4 h-[calc(100vh-100px)]">
+                                <div className="bg-zinc-900 p-4 rounded-3xl border border-white/5 shadow-xl flex flex-col h-full overflow-hidden">
+                                    <div className="shrink-0">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <h3 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2">
+                                                <SvgIcon name="settings" size={12}/> 輸出設置
+                                            </h3>
+                                            <button onClick={resetCrop} className="text-indigo-400 hover:text-white transition-colors p-1"><SvgIcon name="refresh" size={14} /></button>
+                                        </div>
+                                        <div className="space-y-3 mb-6">
+                                            <div className="bg-black/30 p-3 rounded-xl border border-white/5 space-y-2">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-[9px] text-zinc-500 font-black uppercase tracking-tighter">目標尺寸 (px)</span>
+                                                    <button onClick={() => setLockRatio(!lockRatio)} className={`p-1 rounded-md transition-all ${lockRatio ? 'text-indigo-400 bg-indigo-500/10' : 'text-zinc-600'}`}>
+                                                        <SvgIcon name={lockRatio ? "lock" : "unlock"} size={12} />
+                                                    </button>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <div className="relative">
+                                                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[8px] text-zinc-600 font-bold">W</span>
+                                                        <input type="number" value={targetSize.width} onChange={(e) => setTargetSize(prev => ({ ...prev, width: Math.max(1, parseInt(e.target.value) || 0) }))} className="w-full bg-zinc-800 border-none rounded-lg pl-6 pr-2 py-1.5 text-xs font-mono text-indigo-400" />
+                                                    </div>
+                                                    <div className="relative">
+                                                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[8px] text-zinc-600 font-bold">H</span>
+                                                        <input type="number" value={targetSize.height} onChange={(e) => setTargetSize(prev => ({ ...prev, height: Math.max(1, parseInt(e.target.value) || 0) }))} className="w-full bg-zinc-800 border-none rounded-lg pl-6 pr-2 py-1.5 text-xs font-mono text-indigo-400" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="bg-black/30 p-3 rounded-xl border border-white/5">
+                                                <div className="flex justify-between text-[9px] font-bold mb-2">
+                                                    <span className="text-zinc-500 uppercase">總播放時間</span>
+                                                    <span className="text-emerald-400 font-mono">{totalDuration}s</span>
+                                                </div>
+                                                <input type="range" min="0.5" max="10" step="0.5" value={totalDuration} onChange={(e) => setTotalDuration(parseFloat(e.target.value))} className="w-full h-1 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" />
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <button onClick={() => setIsPlaying(!isPlaying)} disabled={frames.length === 0} className={`py-2 rounded-xl text-[10px] font-black uppercase transition-all ${isPlaying ? 'bg-rose-600 text-white' : 'bg-zinc-800 text-slate-300'}`}>
+                                                    {isPlaying ? "停止預覽" : "預覽"}
+                                                </button>
+                                                <button onClick={createGifAndDownload} disabled={frames.length < 2 || isGenerating} className="py-2 rounded-xl text-[10px] font-black uppercase bg-emerald-600 text-white disabled:opacity-30 flex items-center justify-center gap-1">
+                                                    {isGenerating ? "生成中..." : <React.Fragment><SvgIcon name="download" size={12}/> 生成並下載</React.Fragment>}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex-1 flex flex-col overflow-hidden pt-4 border-t border-white/5">
+                                        <div className="flex justify-between items-center mb-3 shrink-0">
+                                            <h3 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">已擷取影格 ({frames.length})</h3>
+                                            <button onClick={() => setFrames([])} className="text-rose-500 text-[9px] font-bold uppercase">清空</button>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3 overflow-y-auto pr-1 scrollbar-custom flex-1 pb-4">
+                                            {frames.map((frame, i) => (
+                                                <div key={frame.id} className="relative group bg-zinc-800/80 rounded-xl p-1 border-2 border-white/5 hover:border-indigo-500/50 transition-all">
+                                                    <div className="aspect-square rounded-lg overflow-hidden relative bg-black flex items-center justify-center">
+                                                        <img src={frame.src} className="max-w-full max-h-full object-contain" />
+                                                        <button onClick={() => setFrames(frames.filter(f => f.id !== frame.id))} className="absolute inset-0 bg-rose-600/80 opacity-0 group-hover:opacity-100 flex items-center justify-center"><SvgIcon name="trash" size={14}/></button>
+                                                    </div>
+                                                    <div className="mt-1 flex justify-center items-center gap-1 text-[8px] font-mono font-bold text-zinc-600">
+                                                        <span className="bg-zinc-700 px-1.5 rounded-sm">#{i+1}</span>
+                                                        <span className="opacity-50">{(frame.delay / 1000).toFixed(2)}s</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="lg:col-span-9 h-[calc(100vh-100px)]">
+                                <div className="bg-zinc-900 rounded-[2.5rem] border border-white/5 h-full flex items-center justify-center relative overflow-hidden shadow-inner">
+                                    {!imgSrc ? (
+                                        <div className="text-center group p-16 border-2 border-dashed border-zinc-800 rounded-[3rem] cursor-pointer hover:border-indigo-500/30 transition-all" onClick={() => document.getElementById('upload').click()}>
+                                            <div className="mb-6 flex justify-center text-zinc-800 group-hover:text-indigo-500 transition-colors"><SvgIcon name="upload" size={48} /></div>
+                                            <h2 className="font-bold text-zinc-600 text-lg">請上傳圖片開始擷取</h2>
+                                        </div>
+                                    ) : (
+                                        <div className="relative inline-block" style={{ padding: CANVAS_PADDING + 'px' }}>
+                                            {(isPlaying || (generatedGif && !isGenerating)) && frames.length > 0 && (
+                                                <div className="absolute inset-0 z-[100] bg-[#0a0a0c] flex items-center justify-center overflow-hidden">
+                                                    <div className="relative flex items-center justify-center w-full h-full bg-black">
+                                                        <img src={generatedGif || frames[previewIndex]?.src} className="max-w-full max-h-full object-contain" />
+                                                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur px-3 py-1 rounded-full text-[10px] font-mono text-white flex items-center gap-2">
+                                                            {generatedGif ? <span className="text-emerald-400">✅ 生成完畢已下載</span> : <React.Fragment><span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>影格 {previewIndex + 1} / {frames.length}</span></React.Fragment>}
+                                                            {(generatedGif || isPlaying) && <button onClick={() => {setIsPlaying(false); setGeneratedGif(null);}} className="ml-2 hover:text-rose-400">關閉</button>}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
+                                            <img ref={imgRef} src={imgSrc} onLoad={resetCrop} className="max-w-full max-h-[60vh] rounded shadow-2xl relative z-10" style={{ pointerEvents: 'none' }} />
+                                            {!isPlaying && !generatedGif && (
+                                                <div className="absolute border-2 border-indigo-500 bg-indigo-500/10 shadow-[0_0_0_9999px_rgba(0,0,0,0.4)] z-20" style={{ left: crop.x, top: crop.y, width: crop.width, height: crop.height, cursor: 'move' }} onMouseDown={(e) => onMouseDown(e, 'moving')}>
+                                                    {['nw', 'ne', 'se', 'sw'].map(handle => (
+                                                        <div key={handle} className={`absolute w-3 h-3 bg-white border-2 border-indigo-600 rounded-full z-50 ${handle === 'nw' ? '-top-1.5 -left-1.5' : handle === 'ne' ? '-top-1.5 -right-1.5' : handle === 'se' ? '-bottom-1.5 -right-1.5' : '-bottom-1.5 -left-1.5'}`} onMouseDown={(e) => onMouseDown(e, 'resizing', handle)} />
+                                                    ))}
+                                                    <button onClick={(e) => { e.stopPropagation(); captureFrame(); }} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white text-black p-3 rounded-full shadow-2xl z-10 border-4 border-indigo-500"><SvgIcon name="camera" size={20} /></button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
